@@ -19,7 +19,13 @@ function M.configure(winid, bufnr, config)
     if winid then
       state[winid] = nil
     end
-    winid = api.nvim_open_win(bufnr, false, vim.tbl_extend("force", config, { noautocmd = true, style = "minimal" }))
+    -- Open with the csvview window (`config.win`) current. Otherwise the float starts
+    -- on the current window's buffer (e.g. the cmdline window during `/` with ui2), then
+    -- entering `bufnr` copies that window's 'winbar', which a 1-line overlay can't fit:
+    -- `E36: Not enough room`, leaving an unregistered float behind on every redraw.
+    api.nvim_win_call(config.win, function()
+      winid = api.nvim_open_win(bufnr, false, vim.tbl_extend("force", config, { noautocmd = true, style = "minimal" }))
+    end)
     reset = true
   else
     if not previous or not vim.deep_equal(previous.config, config) then
